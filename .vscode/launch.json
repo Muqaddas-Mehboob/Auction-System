@@ -1,0 +1,15 @@
+{
+    "configurations": [
+        {
+            "name": "Lens config: Debug DEFAULT`init_AuctionSystem",
+            "type": "vdm",
+            "request": "launch",
+            "noDebug": false,
+            "defaultName": "DEFAULT",
+            "params": {
+                "type": "PO_LENS"
+            },
+            "command": "p init_AuctionSystem(mk_AuctionSystem(nil, nil, nil, nil, nil, nil, [], <CLOSED>, []))"
+        }
+    ]
+}

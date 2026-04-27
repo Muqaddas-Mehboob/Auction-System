@@ -1,0 +1,139 @@
+-- types
+--   String = seq of char;
+--   Bidders = token;
+--   Status = <OPEN> | <CLOSED>;
+
+-- values
+--   MIN_PRICE : real = 1000;
+
+-- state AuctionSystem of
+--   reservePrice : [real]
+--   currentBid   : [real]
+--   bidItem      : [String]
+--   startDate    : [nat]
+--   endDate      : [nat]
+--   auctionDate  : [nat]
+--   bids         : seq of (Bidders * real)
+--   status       : Status
+--   log          : seq of String
+
+-- inv mk_AuctionSystem(rp, cb, -, sd, ed, ad, bs, status, log) ==
+--   (rp <> nil => rp >= MIN_PRICE) and
+--   (sd <> nil and ed <> nil => sd < ed) and
+--   (ad <> nil and sd <> nil and ed <> nil =>
+--       sd <= ad and ad <= ed) and`
+--   (rp <> nil => forall b in set elems bs & b.#2 >= rp) and
+--   (forall i, j in set inds bs & i < j => bs(i).#2 > bs(j).#2) and
+--   (bs <> [] => cb = (hd bs).#2) and
+--   (bs = [] and rp <> nil => cb = rp)
+
+-- init s ==
+--   s = mk_AuctionSystem(nil, nil, nil, nil, nil, nil, [], <CLOSED>, [])
+-- end;
+
+-- functions
+--   inPriceRange : real -> bool
+--   inPriceRange(price) == price >= MIN_PRICE;
+
+-- operations
+
+-- StartAuction(initPrice: real, item: String, sd: nat, ed: nat)
+-- ext wr reservePrice, currentBid, bidItem, startDate, endDate, status, bids, log
+-- pre reservePrice = nil and
+--     initPrice >= MIN_PRICE and
+--     sd < ed
+-- post reservePrice = initPrice and
+--      currentBid = initPrice and
+--      bidItem = item and
+--      startDate = sd and
+--      endDate = ed and
+--      status = <OPEN> and
+--      bids = [] and
+--      log = log~ ^ ["Auction Started"];
+
+
+-- PlaceBid(name: Bidders, amount: real, time: nat)
+-- ext wr bids, currentBid, auctionDate, log
+--     rd reservePrice, startDate, endDate, status
+-- pre status = <OPEN> and
+--     reservePrice <> nil and
+--     currentBid <> nil and
+--     amount > currentBid and
+--     time >= startDate and time <= endDate
+-- post bids = [mk_(name, amount)] ^ bids~ and
+--      currentBid = amount and
+--      auctionDate = time and
+--      log = log~ ^ ["Bid placed"];
+
+
+-- CloseAuction(time: nat) res : Bidders * real
+-- ext wr status, log
+--     rd bids, currentBid, endDate
+-- pre status = <OPEN> and
+--     time >= endDate and
+--     bids <> []
+-- post status = <CLOSED> and
+--      res = mk_((hd bids).#1, currentBid) and
+--      log = log~ ^ ["Auction Closed"];
+
+
+-- CancelAuction()
+-- ext wr status, log
+-- pre status = <OPEN>
+-- post status = <CLOSED> and
+--      log = log~ ^ ["Auction Cancelled"];
+
+
+-- WithdrawBid(name: Bidders)
+-- ext wr bids, currentBid, log
+--     rd status, reservePrice
+-- pre status = <OPEN> and
+--     exists b in set elems bids & b.#1 = name
+-- post bids = [b | b in seq bids~ & b.#1 <> name] and
+--      (bids <> [] => currentBid = (hd bids).#2) and
+--      (bids = [] => currentBid = reservePrice) and
+--      log = log~ ^ ["Bid Withdrawn"];
+
+
+-- GetHighestBid() amount: real
+-- ext rd currentBid
+-- pre currentBid <> nil
+-- post amount = currentBid;
+
+
+-- GetStatus() s: Status
+-- ext rd status
+-- post s = status;
+
+
+-- traces
+
+-- T1:
+--   StartAuction(1500, "Laptop", 1, 10);
+
+-- T2:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   PlaceBid(mk_token("Alice"), 2000, 5);
+
+-- T3:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   PlaceBid(mk_token("Alice"), 2000, 5);
+--   CloseAuction(10);
+
+-- T4:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   CancelAuction();
+
+-- T5:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   PlaceBid(mk_token("Alice"), 2000, 5);
+--   WithdrawBid(mk_token("Alice"));
+
+-- T6:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   PlaceBid(mk_token("Alice"), 2000, 5);
+--   GetHighestBid();
+
+-- T7:
+--   StartAuction(1500, "Laptop", 1, 10);
+--   GetStatus();
